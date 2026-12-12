@@ -9,7 +9,7 @@ using System.Diagnostics;
 using UnityEngine;
 using UnityEngine.UI;
 
-[assembly: MelonInfo(typeof(ModSettings.ModSettingsMod), "ModSettings", "1.0.1", "piotrekobi")]
+[assembly: MelonInfo(typeof(ModSettings.ModSettingsMod), "ModSettings", "1.0.2", "piotrekobi")]
 [assembly: MelonGame("CDProjektRED", "Gwent")]
 
 namespace ModSettings;
@@ -53,6 +53,9 @@ public class ModSettingsMod : MelonMod
     [Conditional("DEBUG")] private static void Log(string m) => staticLogger?.Msg($"[ModSettings] {m}");
     [Conditional("DEBUG")] private static void LogWarning(string m) => staticLogger?.Warning($"[ModSettings] {m}");
     [Conditional("DEBUG")] private static void LogError(string m, Exception e = null) => staticLogger?.Error($"[ModSettings] {m}" + (e == null ? "" : $"\n{e}"));
+
+    // Runs before the loader creates any Il2Cpp type, which is where the startup crash happens.
+    public override void OnEarlyInitializeMelon() => UnityStartupFix.Apply(LoggerInstance);
 
     public override void OnInitializeMelon()
     {

@@ -306,6 +306,7 @@
 		<Compile Include="TranslationProviders\ParseStringTranslationProvider.cs" />
 		<Compile Include="TranslationProviders\TranslationProvider.cs" />
 		<Compile Include="ModSettingsMod.cs" />
+		<Compile Include="UnityStartupFix.cs" />
 	</ItemGroup>
 	
 	<Target Name="PostBuild" AfterTargets="PostBuildEvent">
