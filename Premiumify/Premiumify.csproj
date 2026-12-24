@@ -20,6 +20,10 @@
 
 	<ItemGroup>
 		<Compile Include="PremiumifyMod.cs" />
+		<Compile Include="CardFinishes.cs" />
+		<Compile Include="MatchPatches.cs" />
+		<Compile Include="CustomPremiums.cs" />
+		<Compile Include="CustomAudioPlayer.cs" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -56,6 +60,15 @@
 	  </Reference>
 	  <Reference Include="UnityEngine.CoreModule">
 	    <HintPath>$(GwentRoot)\MelonLoader\Il2CppAssemblies\UnityEngine.CoreModule.dll</HintPath>
+	  </Reference>
+	  <Reference Include="UnityEngine.AnimationModule">
+	    <HintPath>$(GwentRoot)\MelonLoader\Il2CppAssemblies\UnityEngine.AnimationModule.dll</HintPath>
+	  </Reference>
+	  <Reference Include="UnityEngine.AssetBundleModule">
+	    <HintPath>$(GwentRoot)\MelonLoader\Il2CppAssemblies\UnityEngine.AssetBundleModule.dll</HintPath>
+	  </Reference>
+	  <Reference Include="UnityEngine.ImageConversionModule">
+	    <HintPath>$(GwentRoot)\MelonLoader\Il2CppAssemblies\UnityEngine.ImageConversionModule.dll</HintPath>
 	  </Reference>
 	  <Reference Include="UnityEngine.InputLegacyModule">
 	    <HintPath>$(GwentRoot)\MelonLoader\Il2CppAssemblies\UnityEngine.InputLegacyModule.dll</HintPath>
