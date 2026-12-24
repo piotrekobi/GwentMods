@@ -9,7 +9,7 @@ using System.Diagnostics;
 using UnityEngine;
 using UnityEngine.UI;
 
-[assembly: MelonInfo(typeof(ModSettings.ModSettingsMod), "ModSettings", "1.0.2", "piotrekobi")]
+[assembly: MelonInfo(typeof(ModSettings.ModSettingsMod), "ModSettings", "1.0.3", "piotrekobi")]
 [assembly: MelonGame("CDProjektRED", "Gwent")]
 
 namespace ModSettings;
@@ -60,8 +60,7 @@ public class ModSettingsMod : MelonMod
     public override void OnInitializeMelon()
     {
         staticLogger = LoggerInstance; Log("OnInitializeMelon");
-        try { HarmonyInstance.PatchAll(typeof(ModSettingsMod).Assembly); Log("Harmony Patched."); }
-        catch (Exception e) { LogError("Harmony PatchAll Error", e); }
+        // MelonLoader applies the Harmony patches of this assembly by itself. Doing it here as well would run every patch twice.
         RegisterTranslationKey("ModSettings", ModCategoryLocalizationKey, new Dictionary<string, string>() {
             { "en-us", "MODS" }, { "pl-pl", "MODY" }, { "de-de", "MODS" }, { "ru-ru", "МОДЫ" }, { "fr-fr", "MODS" }, { "it-it", "MODS" },
             { "es-es", "MODS" }, { "es-mx", "MODS" }, { "pt-br", "MODS" }, { "zh-cn", "模组" }, { "ja-jp", "モジュール" }, { "ko-kr", "모드" }});
