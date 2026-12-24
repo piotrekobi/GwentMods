@@ -1,4 +1,8 @@
-# Changing and adding premiums
+# Contributing
+
+All of the source code here is open source, and any contributions are very welcome. For changes to the code, just open a pull request. The rest of this page is about the premiums.
+
+## Changing and adding premiums
 
 Many of the fan-made premiums in Premiumify are not perfect, but they are better than having no premium at all. If you can make one of them better, please do. The same goes for CDPR's own premiums: if you think one of them could look or sound better, you can change it too.
 
@@ -55,11 +59,9 @@ You can do all of this on the GitHub website, without installing Git: **Add file
 
 **Please always add an .mp4 of the card in the game**, so it can be judged without starting Gwent. Just drag it into the description of the pull request. Show the enlarged card for at least one full loop, with sound if you changed it. You can record it with the Windows Snipping Tool (Win + Shift + R) or OBS. GitHub accepts videos up to 10 MB.
 
-In the description, write:
+The description already has a short form to fill in: which card it is, who made it and with which tools (including AI), so you can be credited, and where the sounds or pictures come from if you didn't make them yourself.
 
-- which card it is and what you changed
-- who made it and which tools you used, including AI, so you can be credited
-- where the sounds or pictures come from, if you didn't make them yourself
+piotrekobi or J3ster1337 will look at it, and it gets merged once one of them approves it.
 
 Please only send things you are allowed to share, and don't add unchanged files from the game.
 

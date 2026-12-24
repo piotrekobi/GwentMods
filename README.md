@@ -2,6 +2,8 @@
 
 A collection of [MelonLoader](https://github.com/LavaGang/MelonLoader) mods for **Gwent: The Witcher Card Game** (retail/GOG version).
 
+**All of the source code is open source, and any contributions are very welcome**: code, translations, new premiums, or better looks and sounds for the existing ones, including the official ones. You don't need to know how to program to change a sound or a picture. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to do it and how to send your changes.
+
 ## Mods
 
 | Mod | Description |
