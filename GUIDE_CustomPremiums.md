@@ -1,6 +1,17 @@
 # Creating Custom Premium Cards for Gwent
 
-This guide walks you through the entire process of adding a custom premium (animated) card to Gwent using the CustomPremiums mod. By the end, you'll have a card that was never premium by CDPR rendering with full 2.5D parallax animation in-game.
+> **Quick start (Premiumify 1.3.0)**
+>
+> Fan-made premiums are part of Premiumify and are found by name in `Mods/Premiumify/CustomPremiums/`:
+> ```
+> Mods/Premiumify/CustomPremiums/
+> ├── Bundles/<ArtId>            # Unity AssetBundle without extension, shaders patched, no _MainTex embedded
+> ├── Textures/<ArtId>.png       # Texture of the card, 2048x2048 RGBA with premultiplied alpha
+> └── Audio/<ArtId>.wav          # Optional sound loop, 16-bit PCM; <ArtId>_intro.wav plays once before it
+> ```
+> Where the text below mentions `Mods/CustomPremiums/`, `donor_config.json` or the separate CustomPremiums mod, it describes the older mod. Premiumify uses only the three folders above. To change a sound or a picture, or to send your changes, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+This guide walks you through the entire process of adding a custom premium (animated) card to Gwent. By the end, you'll have a card that was never premium by CDPR rendering with full 2.5D parallax animation in-game.
 
 ## Table of Contents
 

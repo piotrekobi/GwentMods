@@ -2,12 +2,13 @@
 
 A collection of [MelonLoader](https://github.com/LavaGang/MelonLoader) mods for **Gwent: The Witcher Card Game** (retail/GOG version).
 
+**All of the source code is open source, and any contributions are very welcome**: code, translations, new premiums, or better looks and sounds for the existing ones, including the official ones. You don't need to know how to program to change a sound or a picture. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to do it and how to send your changes.
+
 ## Mods
 
 | Mod | Description |
 |-----|-------------|
-| [**CustomPremiums**](#custompremiums) | Inject custom premium (animated) card arts into the game |
-| [**Premiumify**](#premiumify) | Force all cards to render as premium during gameplay |
+| [**Premiumify**](#premiumify) | Makes cards premium during matches, and adds 22 fan-made premiums for cards that never had one |
 | [**ModSettings**](#modsettings) | Framework for adding a "MODS" tab to the in-game Settings panel |
 | [**ModSettingsTest**](#modsettingstest) | Example mod that demonstrates the ModSettings API |
 | [**Boardify**](#boardify) | Allows you to use any board with any deck |
@@ -17,8 +18,8 @@ A collection of [MelonLoader](https://github.com/LavaGang/MelonLoader) mods for 
 - **Gwent** (GOG retail version, with MelonLoader installed)
 - **[MelonLoader 0.7.x](https://github.com/LavaGang/MelonLoader)** (net6 branch) — provides Harmony patching and Il2Cpp interop
 - **.NET 6.0 SDK** — for building the C# mods (`dotnet build`)
-- **Python 3.10+** — only needed for the CustomPremiums build pipeline
-- **Unity 2021.3.15f1** — only needed if building AssetBundles (CustomPremiums pipeline)
+- **Python 3.10+** — only needed for building fan-made premiums
+- **Unity 2021.3.15f1** — only needed if building AssetBundles for fan-made premiums
 
 ### Project References
 
@@ -36,76 +37,54 @@ Built DLLs are automatically copied to `{GameDir}\Mods\` via PostBuild targets i
 
 ---
 
-## CustomPremiums
-
-Injects fully custom premium (animated) cards into Gwent. Cards that CDPR never made premium can be given premium animations — either by cloning an existing card's animation, building from a WIP prefab in the CDPR source project, or creating one from scratch.
-
-For a detailed step-by-step guide on creating custom premium cards, see **[GUIDE_CustomPremiums.md](GUIDE_CustomPremiums.md)**.
-
-### How It Works
-
-The mod uses 6 Harmony hooks to intercept the card loading pipeline:
-
-| Hook | Target | Purpose |
-|------|--------|---------|
-| **0** | `GwentApp.HandleDefinitionsLoaded` | Maps ArtIds to TemplateIds, swaps AudioIds to donor's for premium SFX |
-| **1** | `Card.SetDefinition` | Forces `IsPremium = true` for target cards |
-| **2** | `CardDefinition.IsPremiumDisabled` | Forces return `false` (bypasses premium-disabled check) |
-| **3** | `CardViewAssetComponent.ShouldLoadPremium` | Forces `true` (triggers premium asset loading) |
-| **4** | `CardAppearanceRequest.HandleTextureRequestsFinished` | Loads custom AssetBundle + scene instead of game's |
-| **5** | `CardAppearanceRequest.OnAppearanceObjectLoaded` | Swaps texture with custom art, fixes broken shaders |
-| **6** | `VoiceDuplicateFilter.GenerateVoiceover` | Redirects voicelines back to original AudioId |
-
-### Runtime File Layout
-
-The mod expects its data in the game directory:
-```
-Gwent/Mods/
-├── CustomPremiums.dll              # The mod DLL
-└── CustomPremiums/
-    ├── Bundles/
-    │   └── {ArtId}                 # AssetBundle files (extensionless)
-    ├── Textures/
-    │   └── {ArtId}.png             # Card texture (atlas or standard art)
-    └── donor_config.json           # Maps ArtId -> donor ArtId for audio
-```
-
-- **Bundles**: Unity AssetBundles containing the premium card scene (3D mesh, materials, animations, VFX)
-- **Textures**: PNG textures applied at runtime via `PremiumCardsMeshMaterialHandler`
-- **donor_config.json**: Maps each custom card to a donor card whose premium SFX/soundbank is used. Voicelines are redirected back to the original card via Hook 6
-
-### Build Pipeline
-
-The full build is automated via `build.py`. See [GUIDE_CustomPremiums.md](GUIDE_CustomPremiums.md) for complete instructions.
-
-```bash
-python build.py          # Build all configured cards
-python build.py 1832     # Build specific card by ArtId
-```
-
----
-
 ## Premiumify
 
-A gameplay mod that makes **all cards appear as premium** (animated) during matches, regardless of whether the player owns the premium version. This only affects cards that already have premium animations built by CDPR — it doesn't create new animations, it just forces the game to load the premium version for every card.
+Makes the cards in your matches premium (animated), and adds fan-made premiums for cards that never had one. Only the look of cards on your own screen changes: your deck, your collection and what the other player sees stay untouched. In menus, the cards themselves keep their real look; the only difference there is that the related cards shown next to an enlarged premium card are animated too.
 
-Can be toggled on/off via the in-game Settings panel (requires ModSettings).
+Settings (Settings > MODS, requires ModSettings):
+
+| Setting | Options |
+|---------|---------|
+| **Premiumify** | **Enabled**: every card is premium. **Keep my deck's bronzes**: bronze cards from your deck look the way you have them, so one premium and one standard copy can be told apart; everything else is premium. **Disabled**: cards look the way their owners have them |
+| **Missing Premiums** | Turns the 22 new premiums on or off, together with any other files in `CustomPremiums` |
 
 ### How It Works
 
-The mod uses multiple Harmony hooks to force `IsPremium = true` on cards at various points in the card lifecycle:
+| File | Purpose |
+|------|---------|
+| `PremiumifyMod.cs` | Preferences, settings, and knowing whether a match is on |
+| `CardFinishes.cs` | Decides whether a card is shown as premium or standard |
+| `MatchPatches.cs` | Hooks into the parts of the game that draw cards |
+| `CustomPremiums.cs`, `CustomAudioPlayer.cs` | Load and play the fan-made premiums |
+
+Every card on screen is a `CardView`. The mod changes the finish of a card only for the moment a view reads it, then puts the real one back. The rules of the game compare finishes too (for example to tell whether a card was in the starting deck), so they must never see the changed one:
 
 | Hook | Purpose |
 |------|---------|
-| `Card.Play` | Premium-ifies cards when played |
-| `Card.Init` | Premium-ifies cards during initialization |
-| `Card.Transform` | Premium-ifies cards after transformation (e.g., Shapeshifter) |
-| `CardBattleView.OnCardStartedToMoveLogic` | Premium-ifies cards as they start moving |
-| `CardBattleViewAnimation.SetFaceUpInstant` | Premium-ifies cards when flipped face-up |
-| `CardBattleViewAnimation.SetFaceUp` | Premium-ifies cards during face-up animation |
-| `SelectChoicesHandlerComponent.AttachToGame` | Premium-ifies choice/mulligan cards |
+| `CardView.Initialize`, `CardViewAssetComponent.Flush` | Artwork is loaded or reloaded |
+| `CardView` (`SetPremiumShine`, `OnSelection`, `HandleOnAllAssetsLoaded`, ...), `CardBattleView.CanUsePremiumBehaviour` | Shine, and playing and pausing the animation |
+| `UISidePreviewCardSoundHandler.StartCardSounds` | Sound of an enlarged card |
+| `PlayCardHandlerComponent.SetupCardBeingPlayed` | Animates the see-through card shown while choosing a place |
+| `ConnectedCardsPreview.ShowConnectedCards`, `ConnectedCardPreviewDisplay.DisplayInfoForTemplate` | Related cards next to an enlarged premium card are premium too |
+| `CardRTRenderer.Initialize`, `CardViewAssetComponent.HandleCardAppearanceLoaded` | Fix a bug in the game that sometimes leaves premium cards on the battlefield frozen and blurry |
+| `GwentApp.HandleDefinitionsLoaded`, `CardDefinition.IsPremiumDisabled`, `CardAppearanceRequest.HandleTextureRequestsFinished` | Load the fan-made premiums |
+| `CardAppearanceRequest.OnSceneLoaded` / `OnAppearanceObjectLoaded`, `CardAppearance.InitializeAppearance` | Put the picture from the mod's files on a card |
+| `CardViewSfxHandler.PlayPremiumPreview` / `StopPremiumPreview` | Play their sound when a card is enlarged |
 
-The mod only activates during the Gameplay scene — deck builder, collection, and menus are unaffected.
+### Fan-Made Premiums
+
+The files are found by name, so adding or changing a card needs no code. Official premiums can be changed the same way, and need only the file that is different:
+
+```
+Gwent/Mods/
+├── Premiumify.dll
+└── Premiumify/CustomPremiums/
+    ├── Bundles/{ArtId}             # AssetBundle with the animated scene, no extension
+    ├── Textures/{ArtId}.png        # Texture of the card, premultiplied alpha
+    └── Audio/{ArtId}.wav           # Optional sound loop; {ArtId}_intro.wav plays once before it
+```
+
+**Want to improve a premium?** See **[CONTRIBUTING.md](CONTRIBUTING.md)**. Every improvement is welcome, even a single sound. [GUIDE_CustomPremiums.md](GUIDE_CustomPremiums.md) describes how to build the animations.
 
 ---
 
@@ -274,12 +253,9 @@ Use this as a reference implementation when creating your own mod settings. See 
 
 ```
 GwentMods/
-├── CustomPremiums/           # Custom premium cards mod
-│   ├── Core.cs               #   6 Harmony hooks for premium injection
-│   └── CustomPremiums.csproj
-├── Premiumify/               # Force all cards premium during gameplay
-│   ├── Core.cs               #   Harmony hooks + ModSettings integration
+├── Premiumify/               # Premium cards in matches + fan-made premiums
 │   └── Premiumify.csproj
+├── CustomPremiums/           # Older separate mod, replaced by Premiumify 1.3.0 (do not use both)
 ├── ModSettings/              # In-game mod settings framework
 │   ├── Core.cs               #   Settings panel UI + public API
 │   └── ModSettings.csproj
@@ -304,7 +280,7 @@ GwentMods/
 # Build all mods (just the C# DLLs):
 dotnet build GwentMods.sln
 
-# Build CustomPremiums with the full pipeline (requires Unity Editor running):
+# Build fan-made premiums with the full pipeline (requires Unity Editor running):
 python build.py
 
 # Build a specific card:

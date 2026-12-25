@@ -1,172 +1,157 @@
-﻿using HarmonyLib;
-using Il2CppGwentGameplay;
-using Il2CppGwentVisuals;
+using Il2CppGwentUnity;
 using MelonLoader;
 using ModSettings;
-using System.Diagnostics;
 
-[assembly: MelonInfo(typeof(Premiumify.PremiumifyMod), "Premiumify", "1.0.1", "piotrekobi")]
+[assembly: MelonInfo(typeof(Premiumify.PremiumifyMod), "Premiumify", "1.3.0", "piotrekobi", "https://www.nexusmods.com/gwent/mods/9")]
 [assembly: MelonGame("CDProjektRED", "Gwent")]
 
 namespace Premiumify;
 
+/// <summary>What Premiumify does with cards during a match.</summary>
+internal enum PremiumMode
+{
+    /// <summary>Cards look the way their owner has them.</summary>
+    Off,
+
+    /// <summary>Every card is premium.</summary>
+    All,
+
+    /// <summary>The bronze cards of the player's deck look the way they really are. Everything else is premium.</summary>
+    KeepDeckBronzes,
+}
+
 public class PremiumifyMod : MelonMod
 {
-    private static MelonLogger.Instance staticLogger;
-    internal static MelonPreferences_Entry<bool> isPremiumifyEnabledPref;
-    private static bool _isGameplaySceneCurrentlyActive = false;
     internal const string ModId = "Premiumify";
+    private const string GameplayScene = "Gameplay";
 
-    [Conditional("DEBUG")] internal static void Log(string m) => staticLogger?.Msg($"[{ModId}] {m}");
-    [Conditional("DEBUG")] private static void LogError(string m, Exception e = null) => staticLogger?.Error($"[{ModId}] {m}" + (e == null ? "" : $"\n{e}"));
+    private static readonly HashSet<string> ReportedErrors = new();
+    private static MelonLogger.Instance _logger;
+    private static MelonPreferences_Entry<bool> _enabled;
+    private static MelonPreferences_Entry<bool> _keepDeckBronzes;
+    private static MelonPreferences_Entry<bool> _customPremiums;
+    private static MelonPreferences_Entry<float> _customAudioVolume;
+
+    /// <summary>True from the moment a match starts loading until it is left.</summary>
+    internal static bool InMatch { get; private set; }
+
+    internal static PremiumMode Mode
+    {
+        get => !_enabled.Value ? PremiumMode.Off : _keepDeckBronzes.Value ? PremiumMode.KeepDeckBronzes : PremiumMode.All;
+        private set
+        {
+            _enabled.Value = value != PremiumMode.Off;
+            _keepDeckBronzes.Value = value == PremiumMode.KeepDeckBronzes;
+        }
+    }
+
+    internal static bool CustomPremiumsEnabled
+    {
+        get => _customPremiums.Value;
+        private set => _customPremiums.Value = value;
+    }
+
+    internal static float CustomAudioVolume => Math.Clamp(_customAudioVolume.Value, 0f, 1f);
 
     public override void OnInitializeMelon()
     {
-        staticLogger = LoggerInstance;
-        Log("Init");
-        try
-        {
-            isPremiumifyEnabledPref = MelonPreferences.CreateCategory(ModId).CreateEntry("EnablePremiumify", true);
-            Log("Prefs Loaded");
-        }
-        catch (Exception e) { LogError("Prefs Init Error", e); }
+        _logger = LoggerInstance;
 
-        var settingTranslationKey = ModSettingsMod.RegisterTranslationKey(ModId, "Premiumify_Enabled_Switch", new Dictionary<string, string>() {
-            { "en-us", "Premiumify" }, { "pl-pl", "Premiumify" }, { "de-de", "Premiumify" }, { "ru-ru", "Премиумификация" }, { "fr-fr", "Premiumify" }, { "it-it", "Premiumify" },
-            { "es-es", "Premiumify" }, { "es-mx", "Premiumify" }, { "pt-br", "Premiumify" }, { "zh-cn", "闪卡化" }, { "ja-jp", "プレミアム化" }, { "ko-kr", "프리미엄화" }});
+        var category = MelonPreferences.CreateCategory(ModId);
+        _enabled = category.CreateEntry("EnablePremiumify", true);
+        _keepDeckBronzes = category.CreateEntry("KeepDeckBronzes", false);
+        _customPremiums = category.CreateEntry("EnableCustomPremiums", true);
+        _customAudioVolume = category.CreateEntry("CustomAudioVolume", 0.60f);
 
-        var switcherOptions = new List<string>
-        {
-            ModSettingsMod.RegisterTranslationKey(ModId, true.ToString(), new Dictionary<string, string>() {
-                { "en-us", "ENABLED" }, { "pl-pl", "WŁĄCZONE" }, { "de-de", "AKTIVIERT" }, { "ru-ru", "ВКЛЮЧЕНО" }, { "fr-fr", "ACTIVÉ" }, { "it-it", "ABILITATO" }, { "es-es", "ACTIVADO" },
-                { "es-mx", "ACTIVADO" }, { "pt-br", "ATIVADO" }, { "zh-cn", "已启用" }, { "ja-jp", "有効" }, { "ko-kr", "활성화됨" }}),
-
-            ModSettingsMod.RegisterTranslationKey(ModId, false.ToString(), new Dictionary<string, string>() {
-                { "en-us", "DISABLED" }, { "pl-pl", "WYŁĄCZONE" }, { "de-de", "DEAKTIVIERT" }, { "ru-ru", "ОТКЛЮЧЕНО" }, { "fr-fr", "DÉSACTIVÉ" }, { "it-it", "DISABILITATO" }, { "es-es", "DESACTIVADO" },
-                { "es-mx", "DESACTIVADO" }, { "pt-br", "DESATIVADO" }, { "zh-cn", "已禁用" }, { "ja-jp", "無効" }, { "ko-kr", "비활성화됨" }}),
-        };
-
-        bool? _pendingEnablePremiumifyValue = null;
-        ModSettingsMod.RegisterSwitcherSetting(
-            ModId,
-            settingTranslationKey,
-            switcherOptions,
-            getCurrentValue: () => isPremiumifyEnabledPref.Value.ToString(),
-            onValueChangedCallback: val => { if (val is string strVal) { bool newBool = bool.Parse(strVal); _pendingEnablePremiumifyValue = newBool != isPremiumifyEnabledPref.Value ? newBool : null; } },
-            hasPendingChangesCallback: () => _pendingEnablePremiumifyValue.HasValue,
-            applyPendingChangesCallback: () => { if (_pendingEnablePremiumifyValue.HasValue) { isPremiumifyEnabledPref.Value = _pendingEnablePremiumifyValue.Value; _pendingEnablePremiumifyValue = null; } },
-            revertPendingChangesCallback: () => _pendingEnablePremiumifyValue = null);
-        Log("ModSettings Registered");
-
-        try { HarmonyInstance.PatchAll(typeof(PremiumifyMod).Assembly); Log("Harmony Patched"); }
-        catch (Exception e) { LogError("Harmony PatchAll Error", e); }
-        Log("Init Complete");
+        RegisterSettings();
+        CustomPremiums.Initialize();
     }
+
+    public override void OnUpdate() => CustomPremiums.UpdateAudio();
 
     public override void OnSceneWasLoaded(int buildIndex, string sceneName)
     {
-        base.OnSceneWasLoaded(buildIndex, sceneName);
-        if (sceneName == "Gameplay") { _isGameplaySceneCurrentlyActive = true; Log("Gameplay Scene Loaded"); }
+        if (sceneName != GameplayScene) return;
+        CardFinishes.Reset();
+        InMatch = true;
     }
 
     public override void OnSceneWasUnloaded(int buildIndex, string sceneName)
     {
-        base.OnSceneWasUnloaded(buildIndex, sceneName);
-        if (sceneName == "Gameplay") { _isGameplaySceneCurrentlyActive = false; Log("Gameplay Scene Unloaded"); }
+        if (sceneName != GameplayScene) return;
+        InMatch = false;
+        CardFinishes.Reset();
     }
 
-    public static void ApplyPremium(Card card)
+    public override void OnApplicationQuit() => CustomPremiums.Shutdown();
+
+    /// <summary>Reports a problem once, so that a failing hook can never flood the log or slow a match down.</summary>
+    internal static void ReportOnce(string where, Exception exception)
     {
-        if (card == null || card.Definition.IsPremium || card.Definition.TemplateId == 0) return;
-        var definition = card.Definition;
-        definition.IsPremium = true;
-        card.Definition = definition;
-        try { card.OnDefinitionChanged?.Invoke(card, card.Definition); } catch { }
+        if (ReportedErrors.Add(where)) _logger.Error($"{where}: {exception}");
     }
 
-    [HarmonyPatch(typeof(Card), "Play")]
-    public static class Card_Play_Patch
+    internal static void ReportOnce(string where, string problem)
     {
-        static void Postfix(Card __instance)
-        {
-            if (isPremiumifyEnabledPref.Value && _isGameplaySceneCurrentlyActive) ApplyPremium(__instance);
-        }
+        if (ReportedErrors.Add(where + problem)) _logger.Warning($"{where}: {problem}");
     }
 
-    [HarmonyPatch(typeof(Il2CppGwentUnity.CardBattleView), "OnCardStartedToMoveLogic")]
-    public static class CardBattleView_OnCardStartedToMoveLogic_Patch
+    internal static void Report(string message) => _logger.Msg(message);
+
+    private static void RegisterSettings()
     {
-        static void Prefix(Card card)
-        {
-            if (isPremiumifyEnabledPref.Value && _isGameplaySceneCurrentlyActive && card != null) ApplyPremium(card);
-        }
-        static void Postfix(Card card)
-        {
-            if (isPremiumifyEnabledPref.Value && _isGameplaySceneCurrentlyActive && card != null) ApplyPremium(card);
-        }
+        string enabled = ModSettingsMod.RegisterTranslationKey(ModId, "premiumify_option_enabled", new Dictionary<string, string> {
+            { "en-us", "ENABLED" }, { "pl-pl", "WŁĄCZONE" }, { "de-de", "AKTIVIERT" }, { "ru-ru", "ВКЛЮЧЕНО" }, { "fr-fr", "ACTIVÉ" }, { "it-it", "ABILITATO" },
+            { "es-es", "ACTIVADO" }, { "es-mx", "ACTIVADO" }, { "pt-br", "ATIVADO" }, { "zh-cn", "已启用" }, { "ja-jp", "有効" }, { "ko-kr", "활성화됨" } });
+
+        string keepDeckBronzes = ModSettingsMod.RegisterTranslationKey(ModId, "premiumify_option_keep_deck_bronzes", new Dictionary<string, string> {
+            { "en-us", "KEEP MY DECK'S BRONZES" }, { "pl-pl", "ZACHOWAJ BRĄZOWE Z TALII" }, { "de-de", "BRONZEKARTEN BEHALTEN" }, { "ru-ru", "СОХРАНИТЬ БРОНЗУ КОЛОДЫ" }, { "fr-fr", "GARDER MES CARTES BRONZE" }, { "it-it", "MANTIENI LE MIE BRONZO" },
+            { "es-es", "CONSERVAR MIS BRONCES" }, { "es-mx", "CONSERVAR MIS BRONCES" }, { "pt-br", "MANTER MINHAS BRONZE" }, { "zh-cn", "保留牌组铜卡原样" }, { "ja-jp", "デッキのブロンズはそのまま" }, { "ko-kr", "내 덱의 브론즈 유지" } });
+
+        string disabled = ModSettingsMod.RegisterTranslationKey(ModId, "premiumify_option_disabled", new Dictionary<string, string> {
+            { "en-us", "DISABLED" }, { "pl-pl", "WYŁĄCZONE" }, { "de-de", "DEAKTIVIERT" }, { "ru-ru", "ОТКЛЮЧЕНО" }, { "fr-fr", "DÉSACTIVÉ" }, { "it-it", "DISABILITATO" },
+            { "es-es", "DESACTIVADO" }, { "es-mx", "DESACTIVADO" }, { "pt-br", "DESATIVADO" }, { "zh-cn", "已禁用" }, { "ja-jp", "無効" }, { "ko-kr", "비활성화됨" } });
+
+        string premiumify = ModSettingsMod.RegisterTranslationKey(ModId, "Premiumify_Enabled_Switch", new Dictionary<string, string> {
+            { "en-us", "Premiumify" }, { "pl-pl", "Premiumify" }, { "de-de", "Premiumify" }, { "ru-ru", "Премиумификация" }, { "fr-fr", "Premiumify" }, { "it-it", "Premiumify" },
+            { "es-es", "Premiumify" }, { "es-mx", "Premiumify" }, { "pt-br", "Premiumify" }, { "zh-cn", "闪卡化" }, { "ja-jp", "プレミアム化" }, { "ko-kr", "프리미엄화" } });
+
+        string missingPremiums = ModSettingsMod.RegisterTranslationKey(ModId, "Premiumify_CustomPremiums_Switch", new Dictionary<string, string> {
+            { "en-us", "Missing Premiums" }, { "pl-pl", "Brakujące karty premium" }, { "de-de", "Fehlende Premium-Karten" }, { "ru-ru", "Недостающие премиум-карты" }, { "fr-fr", "Cartes premium manquantes" }, { "it-it", "Carte premium mancanti" },
+            { "es-es", "Cartas premium que faltan" }, { "es-mx", "Cartas premium faltantes" }, { "pt-br", "Cartas premium ausentes" }, { "zh-cn", "缺失的闪卡" }, { "ja-jp", "未実装のプレミアムカード" }, { "ko-kr", "누락된 프리미엄 카드" } });
+
+        RegisterSwitcher(premiumify,
+            new() { (enabled, PremiumMode.All), (keepDeckBronzes, PremiumMode.KeepDeckBronzes), (disabled, PremiumMode.Off) },
+            () => Mode, value => Mode = value);
+
+        RegisterSwitcher(missingPremiums,
+            new() { (enabled, true), (disabled, false) },
+            () => CustomPremiumsEnabled, value => CustomPremiumsEnabled = value);
     }
 
-    [HarmonyPatch(typeof(Card), "Init")]
-    public static class Card_Init_Patch
+    private static void RegisterSwitcher<T>(string titleKey, List<(string Key, T Value)> options, Func<T> get, Action<T> set) where T : struct
     {
-        static void Prefix(ref CardDefinition definition)
-        {
-            if (isPremiumifyEnabledPref.Value && _isGameplaySceneCurrentlyActive && !definition.IsPremium && definition.TemplateId != 0)
-                definition.IsPremium = true;
-        }
-        static void Postfix(Card __instance)
-        {
-            if (isPremiumifyEnabledPref.Value && _isGameplaySceneCurrentlyActive && __instance != null) ApplyPremium(__instance);
-        }
-    }
-
-    [HarmonyPatch(typeof(SelectChoicesHandlerComponent), "AttachToGame")]
-    public static class SelectChoicesHandlerComponent_AttachToGame_Patch
-    {
-        static void Postfix(SelectChoicesHandlerComponent __instance)
-        {
-            if (!isPremiumifyEnabledPref.Value || !_isGameplaySceneCurrentlyActive || __instance == null) return;
-            if (__instance.m_ValidChoiceCards != null) foreach (var card in __instance.m_ValidChoiceCards) ApplyPremium(card);
-            if (__instance.m_SelectedChoiceCards != null) foreach (var card in __instance.m_SelectedChoiceCards) ApplyPremium(card);
-        }
-    }
-
-    [HarmonyPatch(typeof(Card), "Transform")]
-    public static class Card_Transform_Patch
-    {
-        static void Postfix(Card __instance)
-        {
-            if (isPremiumifyEnabledPref.Value && _isGameplaySceneCurrentlyActive && __instance != null) ApplyPremium(__instance);
-        }
-    }
-
-    [HarmonyPatch(typeof(CardBattleViewAnimation), "SetFaceUpInstant")]
-    public static class CardBattleViewAnimation_SetFaceUpInstant_Patch
-    {
-        static void Postfix(CardBattleViewAnimation __instance)
-        {
-            if (isPremiumifyEnabledPref.Value && _isGameplaySceneCurrentlyActive &&
-                __instance?.BattleView?.Card != null) ApplyPremium(__instance.BattleView.Card);
-        }
-    }
-
-    [HarmonyPatch(typeof(CardBattleViewAnimation), "SetFaceUp", [typeof(bool), typeof(bool)])]
-    public static class CardBattleViewAnimation_SetFaceUp_Bool_Bool_Patch
-    {
-        static void Postfix(CardBattleViewAnimation __instance)
-        {
-            if (isPremiumifyEnabledPref.Value && _isGameplaySceneCurrentlyActive &&
-                __instance?.BattleView?.Card != null) ApplyPremium(__instance.BattleView.Card);
-        }
-    }
-
-    [HarmonyPatch(typeof(CardBattleViewAnimation), "SetFaceUp", [typeof(bool), typeof(bool), typeof(bool)])]
-    public static class CardBattleViewAnimation_SetFaceUp_Bool_Bool_Bool_Patch
-    {
-        static void Postfix(CardBattleViewAnimation __instance)
-        {
-            if (isPremiumifyEnabledPref.Value && _isGameplaySceneCurrentlyActive &&
-                __instance?.BattleView?.Card != null) ApplyPremium(__instance.BattleView.Card);
-        }
+        T? pending = null;
+        ModSettingsMod.RegisterSwitcherSetting(
+            ModId,
+            titleKey,
+            options.Select(option => option.Key).ToList(),
+            getCurrentValue: () => options.First(option => option.Value.Equals(get())).Key,
+            onValueChangedCallback: selected =>
+            {
+                int index = options.FindIndex(option => option.Key == selected as string);
+                if (index < 0) return;
+                T value = options[index].Value;
+                pending = value.Equals(get()) ? null : value;
+            },
+            hasPendingChangesCallback: () => pending.HasValue,
+            applyPendingChangesCallback: () =>
+            {
+                if (!pending.HasValue) return;
+                set(pending.Value);
+                pending = null;
+                MelonPreferences.Save();
+            },
+            revertPendingChangesCallback: () => pending = null);
     }
 }
