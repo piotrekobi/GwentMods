@@ -68,7 +68,29 @@ internal static class DrawingPatches
         private static void Finalizer(Card __state) => After(__state, __state != null);
     }
 
-    /// <summary>Some premium cards have their own attack and movement effects.</summary>
+    /// <summary>
+    /// Some premium cards move in their own way and have their own effects and sounds when they are used, attack or leave the
+    /// board. The game chooses them when it puts the card into a match, with a built-in copy of the question patched below, so
+    /// for the other cards it is done here.
+    /// </summary>
+    [HarmonyPatch(typeof(CardBattleView), nameof(CardBattleView.Initialize))]
+    private static class SpecialEffectsSetup
+    {
+        private static void Postfix(CardBattleView __instance)
+        {
+            if (!PremiumifyMod.InMatch) return;
+            Card card = __instance.Card;
+            if (!Before(card)) return; // It has its real look, so the game has already done it.
+            try
+            {
+                if (__instance.CanUsePremiumBehaviour) __instance.InitialisePremiumBehaviour();
+            }
+            catch (Exception e) { PremiumifyMod.ReportOnce("Preparing the effects of a card", e); }
+            finally { After(card, true); }
+        }
+    }
+
+    /// <summary>The game asks this each time it is about to show one of those effects.</summary>
     [HarmonyPatch(typeof(CardBattleView), nameof(CardBattleView.CanUsePremiumBehaviour), MethodType.Getter)]
     private static class SpecialEffects
     {

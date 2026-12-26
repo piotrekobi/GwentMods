@@ -2,7 +2,7 @@ using Il2CppGwentUnity;
 using MelonLoader;
 using ModSettings;
 
-[assembly: MelonInfo(typeof(Premiumify.PremiumifyMod), "Premiumify", "1.3.0", "piotrekobi", "https://www.nexusmods.com/gwent/mods/9")]
+[assembly: MelonInfo(typeof(Premiumify.PremiumifyMod), "Premiumify", "1.3.1", "piotrekobi", "https://www.nexusmods.com/gwent/mods/9")]
 [assembly: MelonGame("CDProjektRED", "Gwent")]
 
 namespace Premiumify;

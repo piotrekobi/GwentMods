@@ -264,7 +264,14 @@ internal static class CustomPremiums
 
             // Cards are drawn by their own small cameras, so nothing may stop animating for being outside the main view.
             foreach (Animator animator in root.GetComponentsInChildren<Animator>(true)) animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-            foreach (SkinnedMeshRenderer mesh in root.GetComponentsInChildren<SkinnedMeshRenderer>(true)) mesh.updateWhenOffscreen = true;
+            foreach (SkinnedMeshRenderer mesh in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                // Outlines this large are always in view. Working out the real ones in every frame would slow the game down.
+                Bounds bounds = mesh.localBounds;
+                bounds.Expand(1000f);
+                mesh.localBounds = bounds;
+                mesh.updateWhenOffscreen = false;
+            }
 
             CardAssetManager.Instance.MoveObjectToGlobalScene(root);
             request.OnAppearanceObjectLoaded(root);

@@ -245,6 +245,8 @@ CARDS = {
 
 ### Step 4: Customize the Prefab Generator
 
+> **Keep the card light.** Put `UnityScripts/TrimCardSkins.cs` in `Assets/Editor` as well. Without it, every layer of an imported model is tied to every bone, and a few such cards on the board are enough to make the game lag. The script fixes that by itself when the bundle is built and doesn't change how the card looks.
+
 The script `UnityScripts/CreateElvenDeadeyePrefab.cs` generates:
 - 4 quad meshes with UV coordinates mapped to each atlas quadrant
 - A GwentStandard transparent material
