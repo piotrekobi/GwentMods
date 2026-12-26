@@ -41,6 +41,7 @@ public static class BuildPremiumBundle
 
         string name = Path.GetFileNameWithoutExtension(scenePath);
         string temp = Path.Combine(ProjectDir, "Temp", "BundleBuild");
+        if (Directory.Exists(temp)) Directory.Delete(temp, true); // otherwise Unity skips a card that was already built
         Directory.CreateDirectory(temp);
         var manifest = BuildPipeline.BuildAssetBundles(temp, BuildList(scenePath, name), BuildAssetBundleOptions.UncompressedAssetBundle, BuildTarget.StandaloneWindows64);
         if (manifest == null) throw new Exception("Unity couldn't build the bundle, see the console.");
@@ -50,7 +51,6 @@ public static class BuildPremiumBundle
         string result = Path.Combine(ProjectDir, "Builds", name);
         Directory.CreateDirectory(Path.GetDirectoryName(result));
         File.Copy(built, result, true);
-        File.Delete(built);
         Debug.Log($"[BuildPremiumBundle] {result} ({new FileInfo(result).Length} bytes)");
         return result;
     }
