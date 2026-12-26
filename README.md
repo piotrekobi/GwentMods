@@ -18,8 +18,9 @@ A collection of [MelonLoader](https://github.com/LavaGang/MelonLoader) mods for 
 - **Gwent** (GOG retail version, with MelonLoader installed)
 - **[MelonLoader 0.7.x](https://github.com/LavaGang/MelonLoader)** (net6 branch) — provides Harmony patching and Il2Cpp interop
 - **.NET 6.0 SDK** — for building the C# mods (`dotnet build`)
-- **Python 3** — only needed for getting the pictures of official premiums with `export_premium_texture.py`
-- **Unity 2021.3.15f1** — only needed for changing the animations of premiums
+- **Python 3** — only needed for getting the pictures of official premiums with `export_premium_texture.py`, and for the card tools
+- **Unity 2021.3.15f1** — only needed for changing the animations of premiums, see [UnityProject](UnityProject)
+- **Blender 5** — only needed for the [card tools](CardKit)
 
 ### Project References
 
@@ -83,6 +84,8 @@ Gwent/Mods/
     ├── Textures/{ArtId}.png        # Texture of the card, premultiplied alpha
     └── Audio/{ArtId}.wav           # Optional sound loop; {ArtId}_intro.wav plays once before it
 ```
+
+Everything these cards are made of is here too: the [Unity project](UnityProject) with all 22 of them, and the [tools](CardKit) that cut and move the paintings.
 
 **Want to improve a premium?** See **[CONTRIBUTING.md](CONTRIBUTING.md)**. Every improvement is welcome, even a single sound.
 
@@ -256,6 +259,8 @@ GwentMods/
 ├── Premiumify/                 # Premium cards in matches + fan-made premiums
 │   ├── CustomPremiums/         #   Files of the fan-made premiums: Bundles, Textures, Audio
 │   └── card_art_ids.csv        #   Art id of every card
+├── UnityProject/               # Unity project of the fan-made premiums
+├── CardKit/                    # Tools that turn a painting into a premium
 ├── ModSettings/                # In-game mod settings framework
 ├── ModSettingsTest/            # Example mod using ModSettings
 ├── ModExample/                 # Another small example mod
@@ -263,7 +268,7 @@ GwentMods/
 ├── HideStarterDecks/           # Hides the starter decks
 ├── VolumeHotkeyMod/            # Hotkeys for the volume
 ├── export_premium_texture.py   # Gets the picture of an official premium from the game
-├── CONTRIBUTING.md             # How to change premiums and send your changes
+├── CONTRIBUTING.md             # How to change or add premiums and send your changes
 └── GwentMods.sln               # Visual Studio solution
 ```
 

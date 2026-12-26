@@ -1,0 +1,6 @@
+# Made by make.py
+/cards/*/src/
+/cards/*/out/
+/cards/*/layers/
+/cards/*/preview/
+__pycache__/

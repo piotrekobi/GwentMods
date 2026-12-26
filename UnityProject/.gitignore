@@ -1,0 +1,18 @@
+# Made by Unity
+/Library/
+/Temp/
+/Logs/
+/Builds/
+/obj/
+/Recordings/
+/MemoryCaptures/
+/UserSettings/
+*.csproj
+*.sln
+/build_trigger.txt
+/build_result.txt
+
+# The main .gitignore of the repository leaves these out, but the project needs them
+!*.meta
+!/Packages/manifest.json
+!/Packages/packages-lock.json

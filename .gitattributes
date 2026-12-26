@@ -64,3 +64,6 @@
 
 # Files of the premiums must never be changed by Git
 Premiumify/CustomPremiums/** -text
+UnityProject/Assets/** -text
+UnityProject/ProjectSettings/** -text
+CardKit/cards/*/changes/** -text
