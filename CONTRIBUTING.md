@@ -45,9 +45,9 @@ A premium card is cut into parts which are all kept in one picture, and the anim
 
 ## Changing an animation
 
-This is the hard one. The animated card is a Unity scene saved as an asset bundle. [GUIDE_CustomPremiums.md](GUIDE_CustomPremiums.md) describes how they are built.
+This is the hard one. The animated card is a Unity scene saved as an asset bundle, made with **Unity 2021.3.15f1**. The finished files in `Bundles` can be replaced, but not easily edited.
 
-The Unity project used for the current cards isn't in this repository, because it contains files that belong to CD PROJEKT RED. If you'd like to use it to improve a card, contact piotrekobi or J3ster1337, for example by opening an [issue](https://github.com/piotrekobi/GwentMods/issues).
+The Unity project they are made in isn't in this repository, because it contains files that belong to CD PROJEKT RED. If you'd like to use it to improve a card, contact piotrekobi or J3ster1337, for example by opening an [issue](https://github.com/piotrekobi/GwentMods/issues).
 
 If you have an idea but not the Unity skills, open an [issue](https://github.com/piotrekobi/GwentMods/issues) and show it: a video, a drawing, or the painted parts of the card. Someone else might be able to build it.
 
