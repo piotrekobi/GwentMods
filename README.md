@@ -254,6 +254,7 @@ Use this as a reference implementation when creating your own mod settings. See 
 ```
 GwentMods/
 ├── Premiumify/               # Premium cards in matches + fan-made premiums
+│   ├── CustomPremiums/       #   Files of the fan-made premiums: Bundles, Textures, Audio
 │   └── Premiumify.csproj
 ├── CustomPremiums/           # Older separate mod, replaced by Premiumify 1.3.0 (do not use both)
 ├── ModSettings/              # In-game mod settings framework
@@ -262,6 +263,7 @@ GwentMods/
 ├── ModSettingsTest/          # Example mod using ModSettings
 │   ├── Core.cs
 │   └── ModSettingsTest.csproj
+├── UnityAssets/              # Old Elven Deadeye texture, only used by the example in build.py
 ├── UnityScripts/             # Unity Editor scripts (for build pipeline)
 │   ├── AutoBuildOnLoad.cs    #   File-watcher build trigger
 │   ├── BuildPremiumBundle.cs #   AssetBundle builder

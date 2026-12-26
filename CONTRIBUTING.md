@@ -10,7 +10,7 @@ You can use any tools you like, including AI. You can also change just one thing
 
 ## How it works
 
-Premiumify looks for files in `Gwent/Mods/Premiumify/CustomPremiums`. They are named after the **art id** of the card, which you can find in [Premiumify/card_art_ids.csv](Premiumify/card_art_ids.csv). For example, Elven Deadeye is `1832` and Freixenet is `2210`.
+The files of all 22 fan-made premiums are in [Premiumify/CustomPremiums](Premiumify/CustomPremiums). In the game, Premiumify looks for them in `Gwent/Mods/Premiumify/CustomPremiums`. They are named after the **art id** of the card, which you can find in [Premiumify/card_art_ids.csv](Premiumify/card_art_ids.csv). For example, Elven Deadeye is `1832` and Freixenet is `2210`.
 
 | What you want to change | File | Difficulty |
 |---|---|---|
@@ -38,21 +38,23 @@ Voice lines and the sounds of playing a card can't be changed this way.
 A premium card is cut into parts which are all kept in one picture, and the animation moves those parts. You can repaint them, but **every part has to stay in the same place**, and the picture has to stay square.
 
 1. Get the current picture:
-   - fan-made: `Textures/1832.png` from the mod's .zip
+   - fan-made: [Premiumify/CustomPremiums/Textures](Premiumify/CustomPremiums/Textures)
    - official: `python export_premium_texture.py "<your Gwent folder>" 2210` (needs [Python](https://www.python.org/) and `pip install UnityPy`)
 2. Repaint it and save it as a .png with transparency. The transparency is premultiplied: fully transparent places have to be black, otherwise the parts will get bright edges.
 3. Put it in `Textures` and restart the game.
 
 ## Changing an animation
 
-This is the hard one. The animated card is a Unity scene saved as an asset bundle. [GUIDE_CustomPremiums.md](GUIDE_CustomPremiums.md) describes how they are built. The Unity project used for the current cards isn't in this repository, because it contains files that belong to CD PROJEKT RED.
+This is the hard one. The animated card is a Unity scene saved as an asset bundle. [GUIDE_CustomPremiums.md](GUIDE_CustomPremiums.md) describes how they are built.
+
+The Unity project used for the current cards isn't in this repository, because it contains files that belong to CD PROJEKT RED. If you'd like to use it to improve a card, contact piotrekobi or J3ster1337, for example by opening an [issue](https://github.com/piotrekobi/GwentMods/issues).
 
 If you have an idea but not the Unity skills, open an [issue](https://github.com/piotrekobi/GwentMods/issues) and show it: a video, a drawing, or the painted parts of the card. Someone else might be able to build it.
 
 ## Sending your changes
 
 1. Fork this repository and make a branch.
-2. Add only the files you changed, in the same folders as in the mod: `Premiumify/CustomPremiums/Audio`, `Textures` or `Bundles`.
+2. Replace or add only the files you changed, in `Premiumify/CustomPremiums/Audio`, `Textures` or `Bundles`.
 3. Open a pull request. One card per pull request is best.
 
 You can do all of this on the GitHub website, without installing Git: **Add file > Upload files** (up to 25 MB per file; bigger animations need Git).
