@@ -265,6 +265,7 @@ GwentMods/
 ├── UnityScripts/             # Unity Editor scripts (for build pipeline)
 │   ├── AutoBuildOnLoad.cs    #   File-watcher build trigger
 │   ├── BuildPremiumBundle.cs #   AssetBundle builder
+│   ├── TrimCardSkins.cs      #   Makes the cards light, runs by itself during a build
 │   └── CreateElvenDeadeyePrefab.cs  # From-scratch asset generator
 ├── build.py                  # Unified build pipeline
 ├── prepare_source.py         # Prepares the Gwent source project for Unity
