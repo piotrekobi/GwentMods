@@ -18,8 +18,9 @@ A collection of [MelonLoader](https://github.com/LavaGang/MelonLoader) mods for 
 - **Gwent** (GOG retail version, with MelonLoader installed)
 - **[MelonLoader 0.7.x](https://github.com/LavaGang/MelonLoader)** (net6 branch) — provides Harmony patching and Il2Cpp interop
 - **.NET 6.0 SDK** — for building the C# mods (`dotnet build`)
-- **Python 3.10+** — only needed for building fan-made premiums
-- **Unity 2021.3.15f1** — only needed if building AssetBundles for fan-made premiums
+- **Python 3** — only needed for getting the pictures of official premiums with `export_premium_texture.py`, and for the card tools
+- **Unity 2021.3.15f1** — only needed for changing the animations of premiums, see [UnityProject](UnityProject)
+- **Blender 5** — only needed for the [card tools](CardKit)
 
 ### Project References
 
@@ -84,7 +85,9 @@ Gwent/Mods/
     └── Audio/{ArtId}.wav           # Optional sound loop; {ArtId}_intro.wav plays once before it
 ```
 
-**Want to improve a premium?** See **[CONTRIBUTING.md](CONTRIBUTING.md)**. Every improvement is welcome, even a single sound. [GUIDE_CustomPremiums.md](GUIDE_CustomPremiums.md) describes how to build the animations.
+Everything these cards are made of is here too: the [Unity project](UnityProject) with all 22 of them, and the [tools](CardKit) that cut and move the paintings.
+
+**Want to improve a premium?** See **[CONTRIBUTING.md](CONTRIBUTING.md)**. Every improvement is welcome, even a single sound.
 
 ---
 
@@ -245,7 +248,7 @@ if (MyMod.difficultyPref.Value == "hard")
 
 A test/example mod that demonstrates the ModSettings API. Registers 13 switcher settings (3 main + 10 scroll-test) to verify the UI works correctly with many entries and scrolling.
 
-Use this as a reference implementation when creating your own mod settings. See [ModSettingsTest/Core.cs](ModSettingsTest/Core.cs).
+Use this as a reference implementation when creating your own mod settings. See [ModSettingsTest/ModSettingsTest.cs](ModSettingsTest/ModSettingsTest.cs).
 
 ---
 
@@ -253,26 +256,20 @@ Use this as a reference implementation when creating your own mod settings. See 
 
 ```
 GwentMods/
-├── Premiumify/               # Premium cards in matches + fan-made premiums
-│   └── Premiumify.csproj
-├── CustomPremiums/           # Older separate mod, replaced by Premiumify 1.3.0 (do not use both)
-├── ModSettings/              # In-game mod settings framework
-│   ├── Core.cs               #   Settings panel UI + public API
-│   └── ModSettings.csproj
-├── ModSettingsTest/          # Example mod using ModSettings
-│   ├── Core.cs
-│   └── ModSettingsTest.csproj
-├── UnityScripts/             # Unity Editor scripts (for build pipeline)
-│   ├── AutoBuildOnLoad.cs    #   File-watcher build trigger
-│   ├── BuildPremiumBundle.cs #   AssetBundle builder
-│   ├── TrimCardSkins.cs      #   Makes the cards light, runs by itself during a build
-│   └── CreateElvenDeadeyePrefab.cs  # From-scratch asset generator
-├── build.py                  # Unified build pipeline
-├── prepare_source.py         # Prepares the Gwent source project for Unity
-├── patch_bundle_shaders.py   # Shader reference patcher
-├── compare_bundles.py        # Debug: compare two AssetBundles side by side
-├── GwentMods.sln             # Visual Studio solution
-└── GUIDE_CustomPremiums.md   # Detailed guide for creating custom premiums
+├── Premiumify/                 # Premium cards in matches + fan-made premiums
+│   ├── CustomPremiums/         #   Files of the fan-made premiums: Bundles, Textures, Audio
+│   └── card_art_ids.csv        #   Art id of every card
+├── UnityProject/               # Unity project of the fan-made premiums
+├── CardKit/                    # Tools that turn a painting into a premium
+├── ModSettings/                # In-game mod settings framework
+├── ModSettingsTest/            # Example mod using ModSettings
+├── ModExample/                 # Another small example mod
+├── Boardify/                   # Any board with any deck
+├── HideStarterDecks/           # Hides the starter decks
+├── VolumeHotkeyMod/            # Hotkeys for the volume
+├── export_premium_texture.py   # Gets the picture of an official premium from the game
+├── CONTRIBUTING.md             # How to change or add premiums and send your changes
+└── GwentMods.sln               # Visual Studio solution
 ```
 
 ## Building
@@ -280,12 +277,6 @@ GwentMods/
 ```bash
 # Build all mods (just the C# DLLs):
 dotnet build GwentMods.sln
-
-# Build fan-made premiums with the full pipeline (requires Unity Editor running):
-python build.py
-
-# Build a specific card:
-python build.py 1832
 ```
 
 ## License

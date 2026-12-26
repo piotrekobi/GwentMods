@@ -1,0 +1,7 @@
+numpy
+scipy
+opencv-python
+pymatting
+numba
+Pillow
+UnityPy
